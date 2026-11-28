@@ -14,7 +14,13 @@ streamlit run VIZ/main.py          # run from the repo root
   Regenerate with `python VIZ/fetch_sensor_metadata.py` after putting `OPENAQ_API_KEY=...` in `.env`
   (`.env` is git-ignored, so never commit the key).
 
-## Tabs
+## Pages
+The app opens on **The story** (`VIZ/story.py`): six guided steps showing that, in this week of data, the number of
+vehicles did not track PM2.5, and that wind and the day did. Every number is computed from Component 2's outputs
+(government Air4Thai monitors, one reading per sensor-hour, for the headline). **Explore the data** (`VIZ/explore.py`)
+is the full dashboard below. `VIZ/main.py` only sets up the two pages.
+
+## Tabs (Explore the data)
 | Tab | Shows |
 |---|---|
 | Daily patterns | vehicles per frame by class and PM2.5 by hour; day x hour heatmaps |
