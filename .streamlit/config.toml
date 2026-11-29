@@ -1,0 +1,28 @@
+# Dashboard theme. Streamlit reads this when you run `streamlit run VIZ/main.py` from the repo root.
+# Light and dark are both defined, so the app follows the viewer's system setting and the
+# Settings menu can switch between them.
+[theme]
+font = "IBM Plex Sans:https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+baseFontSize = 15
+baseRadius = "0.5rem"
+showSidebarBorder = true
+headingFontSizes = ["1.75rem", "1.35rem", "1.2rem"]
+headingFontWeights = [600, 600, 600]
+metricValueFontSize = "1.6rem"
+metricValueFontWeight = 500
+[theme.light]
+primaryColor = "#163a63"
+backgroundColor = "#fafaf8"
+secondaryBackgroundColor = "#f1f0eb"
+textColor = "#1b1b19"
+borderColor = "#e2e0d9"
+[theme.dark]
+primaryColor = "#5b8fd1"
+backgroundColor = "#121417"
+secondaryBackgroundColor = "#1c1f24"
+textColor = "#e8e6e1"
+borderColor = "#2e3238"
+[server]
+headless = true
+[browser]
+gatherUsageStats = false
