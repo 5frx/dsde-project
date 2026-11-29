@@ -11,6 +11,7 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+from plotly.subplots import make_subplots
 
 ROOT = Path(__file__).resolve().parent.parent
 OUT = ROOT / "Component2_DataSci" / "output"
@@ -18,43 +19,80 @@ DASH = OUT / "dashboard"
 SENSORS = Path(__file__).resolve().parent / "data" / "pm25_sensors.csv"
 GOV = "Air4Thai (government)"
 
-# One accent carries the story (PM2.5 and the "no link" message); everything else is grey.
-ACCENT, ACCENT_SOFT = "#b4471a", "#f6e3d9"   # 5.3:1 on the page background (WCAG AA)
-INK, MUTED, DIM, GRID = "#1b1b19", "#5f5d56", "#a3a29c", "#ebe9e3"
-FONT = "IBM Plex Sans, sans-serif"
+# Colours that read on both the light and the dark Streamlit theme. Text never gets a fixed colour:
+# it inherits the theme's text colour, and muted text is that colour at lower strength.
+ACCENT = "#e0662f"                         # PM2.5 and the story's message: 3:1+ on light, 5.9:1 on dark
+QUIET = "#8b8a85"                          # traffic and anything not being argued: 3:1+ on both
+ACCENT_TINT = "rgba(224, 102, 47, 0.10)"
+HAIRLINE = "rgba(128, 128, 128, 0.32)"
+SANS = "IBM Plex Sans, sans-serif"
+SERIF = "IBM Plex Serif, Georgia, serif"
 
 STEPS = ["The finding", "What we expected", "What happened", "The number", "What does move PM2.5",
          "What it means"]
 
+# Type roles: display (thesis) > step headline > chart takeaway > lead > body > note. Serif carries the
+# story's voice (headlines, takeaways); sans carries reading text, labels and numbers.
 CSS = f"""
 <style>
-.block-container {{max-width: 980px; padding-top: 2.5rem; padding-bottom: 4rem;}}
-.crumbs {{display: flex; flex-wrap: wrap; gap: .35rem .9rem; margin: 0 0 2.2rem; padding: 0; list-style: none;
-          font-size: .85rem; color: {DIM};}}
-.crumbs li.on {{color: {ACCENT}; font-weight: 600;}}
-.crumbs li.done {{color: {MUTED};}}
-.kicker {{font-size: .8rem; letter-spacing: .08em; text-transform: uppercase; color: {MUTED}; margin: 0 0 .5rem;}}
-h1.thesis {{font-size: clamp(1.7rem, 4.2vw, 2.4rem) !important; line-height: 1.2; font-weight: 600; color: {INK};
-          max-width: 24ch; margin: 0 0 1.2rem; padding: 0;}}
-.thesis em {{font-style: normal; color: {ACCENT};}}
-h2.headline {{font-size: clamp(1.4rem, 3.2vw, 1.75rem) !important; padding: 0; line-height: 1.25; font-weight: 600; color: {INK};
-            max-width: 32ch; margin: 0 0 .8rem;}}
-p.body {{font-size: 1.05rem !important; line-height: 1.6; color: #3d3c37; max-width: 62ch; margin: 0 0 1.4rem;}}
-.big-num {{font-size: clamp(3.6rem, 12vw, 6rem); line-height: 1; font-weight: 600; color: {ACCENT};
-           font-variant-numeric: tabular-nums; margin: .6rem 0 .3rem;}}
-p.big-label {{font-size: 1rem !important; color: {MUTED}; max-width: 46ch; margin: 0 0 1.6rem;}}
-.stats {{display: flex; flex-wrap: wrap; gap: 1.2rem 2.8rem; margin: 1.2rem 0 2rem;}}
-.stats div b {{display: block; font-size: 1.6rem; font-weight: 600; color: {INK}; font-variant-numeric: tabular-nums;}}
-.stats div span {{font-size: .88rem; color: {MUTED};}}
-.card {{border-left: 3px solid {ACCENT}; background: {ACCENT_SOFT}55; padding: .9rem 1.1rem; margin: 0 0 1rem;
-        border-radius: 0 .4rem .4rem 0;}}
-.card h3 {{font-size: 1.1rem; margin: 0 0 .3rem; color: {INK};}}
-.card p {{margin: 0; color: #3d3c37; line-height: 1.55;}}
-.chart-summary {{font-size: .88rem; color: {MUTED}; max-width: 70ch; margin: -.4rem 0 1.4rem;}}
-.flag {{font-size: .8rem; font-weight: 600; letter-spacing: .04em; color: {MUTED}; border: 1px dashed {DIM};
-        border-radius: .3rem; padding: .1rem .45rem; display: inline-block; margin-bottom: .6rem;}}
-[data-testid="stMetricValue"], .js-plotly-plot text {{font-variant-numeric: tabular-nums;}}
-:focus-visible {{outline: 2px solid #163a63; outline-offset: 2px;}}
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Serif:wght@500;600&display=swap');
+.block-container {{max-width: 920px; padding-top: 4.6rem; padding-bottom: 4rem;}}
+.story, .story p, .story li {{font-family: {SANS};}}
+
+.progress {{margin: 0 0 2.6rem;}}
+.progress .bar {{display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-bottom: .7rem;}}
+.progress .bar i {{display: block; height: 5px; overflow: hidden; border-radius: 3px; background: {HAIRLINE};}}
+.progress .bar i.done {{background: color-mix(in srgb, {ACCENT} 45%, transparent);}}
+.progress .bar i.on {{background: {ACCENT};}}
+.progress p {{margin: 0; font-size: 1rem !important; font-weight: 600;}}
+.progress p .of {{font-weight: 400; color: color-mix(in srgb, currentColor 72%, transparent);}}
+
+h1.thesis {{font-family: {SERIF} !important; font-weight: 600; font-size: clamp(2.2rem, 5.6vw, 3.4rem) !important;
+           line-height: 1.08; letter-spacing: -0.02em; max-width: 18ch; margin: 0 0 1.6rem; padding: 0;
+           text-wrap: balance;}}
+h1.thesis em {{font-style: normal; color: {ACCENT};}}
+h2.step {{font-family: {SERIF} !important; font-weight: 600; font-size: clamp(1.75rem, 4.2vw, 2.4rem) !important;
+         line-height: 1.12; letter-spacing: -0.015em; max-width: 22ch; margin: 0 0 1rem; padding: 0;
+         text-wrap: balance;}}
+p.lead {{font-size: 1.22rem !important; line-height: 1.55; max-width: 58ch; margin: 0 0 2.2rem; text-wrap: pretty;}}
+p.body {{font-size: 1.05rem !important; line-height: 1.6; max-width: 64ch; margin: 0 0 1.2rem; text-wrap: pretty;}}
+
+.chart-head {{margin: 2.4rem 0 .4rem;}}
+.chart-head h3 {{font-family: {SERIF} !important; font-weight: 600; font-size: 1.4rem !important; line-height: 1.25;
+                margin: 0 0 .45rem; padding: 0; max-width: 34ch; text-wrap: balance;}}
+.chart-head p {{font-size: 1rem !important; line-height: 1.55; margin: 0; max-width: 66ch;
+               color: color-mix(in srgb, currentColor 72%, transparent); text-wrap: pretty;}}
+.chart-head .key {{display: inline-block; width: .8rem; height: .8rem; border-radius: 2px; vertical-align: -1px;
+                  margin-right: .15rem;}}
+p.note {{font-size: .92rem !important; line-height: 1.5; max-width: 66ch; margin: -.2rem 0 1rem;
+        color: color-mix(in srgb, currentColor 72%, transparent);}}
+
+.stats {{display: flex; flex-wrap: wrap; gap: 1.4rem 3rem; margin: 0 0 2.4rem; padding: 1.4rem 0;
+        border-top: 1px solid {HAIRLINE}; border-bottom: 1px solid {HAIRLINE};}}
+.stats div b {{display: block; font-size: 2.1rem; font-weight: 600; line-height: 1.1; font-variant-numeric: tabular-nums;}}
+.stats div span {{font-size: .95rem; color: color-mix(in srgb, currentColor 72%, transparent);}}
+
+.big-num {{font-family: {SANS}; font-size: clamp(4rem, 14vw, 6rem); line-height: 1; font-weight: 600; color: {ACCENT};
+           font-variant-numeric: tabular-nums; letter-spacing: -0.03em; margin: .4rem 0 .8rem;}}
+.scale {{max-width: 520px; margin: 0 0 2rem;}}
+.scale .track {{position: relative; height: 8px; border-radius: 4px; background: {HAIRLINE};}}
+.scale .dot {{position: absolute; top: 50%; width: 18px; height: 18px; border-radius: 50%; background: {ACCENT};
+             transform: translate(-50%, -50%); box-shadow: 0 0 0 4px color-mix(in srgb, {ACCENT} 25%, transparent);}}
+.scale .ticks {{display: flex; justify-content: space-between; font-size: .9rem; margin-top: .55rem;
+               color: color-mix(in srgb, currentColor 72%, transparent);}}
+
+.panel {{border: 1px solid {HAIRLINE}; background: {ACCENT_TINT}; border-radius: .6rem; padding: 1.1rem 1.3rem;
+         margin: 0 0 1rem;}}
+.panel h3 {{font-family: {SERIF} !important; font-weight: 600; font-size: 1.25rem !important; margin: 0 0 .35rem;
+           padding: 0;}}
+.panel p {{margin: 0; font-size: 1.02rem !important; line-height: 1.55;}}
+.js-plotly-plot text {{font-variant-numeric: tabular-nums;}}
+::selection {{background: color-mix(in srgb, {ACCENT} 35%, transparent);}}
+:focus-visible {{outline: 2px solid {ACCENT}; outline-offset: 2px;}}
+@media (max-width: 640px) {{
+  .stats {{gap: 1rem 2rem;}} .stats div b {{font-size: 1.7rem;}}
+  .progress p .of {{display: block;}}
+}}
 </style>
 """
 
@@ -162,18 +200,28 @@ def html(s):
     st.markdown(s, unsafe_allow_html=True)
 
 
-def summary(text):
-    """Plain-language sentence under each chart, so the point does not depend on seeing it."""
-    html(f'<p class="chart-summary">{text}</p>')
+def key(color):
+    """A small colour swatch, so the explanation can name a series the way the chart draws it."""
+    return f'<span class="key" style="background:{color}"></span>'
 
 
-def fig_style(fig, height=340):
-    fig.update_layout(height=height, margin=dict(l=8, r=8, t=30, b=8), font=dict(family=FONT, size=13, color=MUTED),
-                      plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-                      legend=dict(orientation="h", yanchor="bottom", y=1.0, x=0, title=None),
-                      hoverlabel=dict(font_family=FONT, bgcolor="#ffffff", bordercolor=GRID))
-    fig.update_xaxes(gridcolor=GRID, zeroline=False, linecolor=GRID)
-    fig.update_yaxes(gridcolor=GRID, zeroline=False)
+def chart_head(takeaway, explain):
+    """Every chart opens with what it shows (the takeaway) and how to read it."""
+    html(f'<div class="chart-head story"><h3>{takeaway}</h3><p>{explain}</p></div>')
+
+
+def note(text):
+    html(f'<p class="note">{text}</p>')
+
+
+def fig_style(fig, height):
+    # No font, grid or background colours: Streamlit's chart theme supplies them for light and dark mode.
+    fig.update_traces(cliponaxis=False, selector=dict(type="bar"))  # keep bar labels whole at the edges
+    fig.update_layout(height=height, margin=dict(l=8, r=8, t=16, b=8), showlegend=False,
+                      font=dict(family=SANS, size=14), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                      hoverlabel=dict(font_family=SANS), uniformtext=dict(minsize=12, mode="show"))
+    fig.update_xaxes(zeroline=False, title_font_size=13)
+    fig.update_yaxes(zeroline=False, title_font_size=13)
     return fig
 
 
@@ -181,25 +229,18 @@ def show(fig, height=340):
     st.plotly_chart(fig_style(fig, height), width="stretch", config={"displayModeBar": False})
 
 
-def rhythm_chart(prof, real_pm25):
-    """Both lines as % of their own daily average, so traffic and PM2.5 share one axis honestly."""
-    t = 100 * prof.traffic / prof.traffic.mean()
-    fig = go.Figure()
-    if not real_pm25:  # a wide pale band under the traffic line: the shape the hypothesis says PM2.5 would take
-        fig.add_trace(go.Scatter(x=prof.index, y=t, name="Hypothesis: PM2.5 would trace this shape (not data)",
-                                 mode="lines", line=dict(color=ACCENT, width=14), opacity=0.25, hoverinfo="skip"))
-    fig.add_trace(go.Scatter(x=prof.index, y=t, name="Traffic (vehicles per frame)", mode="lines+markers",
-                             line=dict(color=DIM, width=3), marker=dict(size=6), customdata=prof.traffic,
-                             hovertemplate="%{x}:00 · %{customdata:.1f} vehicles per frame<extra></extra>"))
-    if real_pm25:
-        p = 100 * prof.pm25 / prof.pm25.mean()
-        fig.add_trace(go.Scatter(x=prof.index, y=p, name="PM2.5 measured (µg/m³)", mode="lines+markers",
-                                 line=dict(color=ACCENT, width=3), marker=dict(size=7), customdata=prof.pm25,
-                                 hovertemplate="%{x}:00 · %{customdata:.1f} µg/m³<extra></extra>"))
-    fig.add_hline(y=100, line_color=GRID, line_width=1)
-    fig.update_xaxes(title="Hour of day", dtick=2)
-    fig.update_yaxes(title="% of its own daily average", ticksuffix="%")
-    return fig
+def callout(fig, x, y, text, ax=0, ay=-44, row=None, col=None, color=None):
+    """An arrow label on one data point; colour is left to the theme unless the point carries the accent."""
+    fig.add_annotation(x=x, y=y, text=text, showarrow=True, arrowhead=0, arrowwidth=1.2, ax=ax, ay=ay,
+                       arrowcolor=QUIET, font=dict(size=14, color=color), align="left", row=row, col=col)
+
+
+def mm(v):
+    return f"{v:.1f}"
+
+
+def minus(v):
+    return f"{v:+.2f}".replace("-", "−")
 
 
 def go_to(i):
@@ -217,153 +258,206 @@ except (FileNotFoundError, KeyError) as e:
     st.stop()
 
 step = st.session_state.setdefault("step", 0)
-crumbs = "".join(f'<li class="{"on" if i == step else "done" if i < step else ""}"'
-                 f'{" aria-current=step" if i == step else ""}>{i + 1}. {s}</li>' for i, s in enumerate(STEPS))
-html(f'<nav aria-label="Story progress"><p class="kicker">Step {step + 1} of {len(STEPS)}</p>'
-     f'<ol class="crumbs">{crumbs}</ol></nav>')
+segs = "".join(f'<i class="{"on" if i == step else "done" if i < step else ""}">&#8203;</i>' for i in range(len(STEPS)))
+html(f'<nav class="progress story" aria-label="Story progress"><div class="bar" aria-hidden="true">{segs}</div>'
+     f'<p aria-current="step">{STEPS[step]} <span class="of">· step {step + 1} of {len(STEPS)}</span></p></nav>')
 
 d0, d1 = N["start"].day, f'{N["end"].day} {N["end"]:%B %Y}'  # no %-d: it fails on Windows
+prof = N["profile"]
+hours_x = list(prof.index)
 
 if step == 0:
-    html('<p class="kicker">One week of Bangkok traffic cameras</p>'
-         '<h1 class="thesis">Busier roads did not mean dirtier air: we found <em>no link between the number of '
+    html('<h1 class="thesis">Busier roads did not mean dirtier air. We found <em>no link between the number of '
          'vehicles and PM2.5</em>.</h1>')
-    html(f'<p class="body">We counted the vehicles in {N["frames"]:,} CCTV frames from {N["cameras"]} BMA traffic '
-         f'cameras ({d0}–{d1}, 06:00–21:00) and matched every camera to the nearest of {N["sensors"]} PM2.5 sensors. '
-         'Hour by hour, the amount of traffic told us almost nothing about the air.</p>')
-    html(f'<div class="stats"><div><b>{N["frames"]:,}</b><span>CCTV frames</span></div>'
+    html(f'<p class="lead story">We counted the vehicles in {N["frames"]:,} CCTV frames from {N["cameras"]} Bangkok '
+         f'traffic cameras ({d0}–{d1}, 06:00–21:00) and matched every camera to its nearest PM2.5 sensor. Hour by '
+         'hour, the amount of traffic told us almost nothing about the air.</p>')
+    html(f'<div class="stats story"><div><b>{N["frames"]:,}</b><span>CCTV frames</span></div>'
          f'<div><b>{N["cameras"]}</b><span>cameras</span></div>'
-         f'<div><b>{N["sensors"]}</b><span>PM2.5 sensors ({N["gov_sensors"]} government)</span></div>'
+         f'<div><b>{N["sensors"]}</b><span>PM2.5 sensors, {N["gov_sensors"]} of them government</span></div>'
          f'<div><b>{N["days"]}</b><span>days</span></div></div>')
-    html('<p class="body">Here is how we got there, and what does move PM2.5 instead.</p>')
+    html('<p class="body story">The next five steps show what we expected, what the data showed, and what does '
+         'move PM2.5 instead.</p>')
 
 elif step == 1:
-    html('<h2 class="headline">What we expected: the air would be worst when the roads are busiest.</h2>')
-    html('<p class="body">Engines burn fuel and exhaust carries fine particles. If traffic drove PM2.5, the PM2.5 '
-         'line would rise and fall with the traffic line below: up into the '
-         f'{N["t_peak_h"]}:00 rush, down when the roads empty in the evening.</p>')
-    html('<span class="flag">HYPOTHESIS, NOT DATA</span>')
-    show(rhythm_chart(N["profile"], real_pm25=False))
-    summary(f'The grey line is real: average vehicles per frame by hour, peaking at {N["t_peak_h"]}:00 '
-            f'({N["t_peak"]:.1f} per frame). The wide pale band is only what the hypothesis predicts; it copies the '
-            'traffic line and contains no PM2.5 measurements.')
+    html('<h2 class="step">What we expected: the air would be worst when the roads are busiest.</h2>')
+    html('<p class="lead story">Engines burn fuel, and exhaust carries fine particles. So if traffic drove PM2.5, '
+         'the air should get dirtier as the roads fill up and cleaner as they empty.</p>')
+    chart_head(f'If cars drove PM2.5, it would peak at the {N["t_peak_h"]}:00 rush and clear by {N["t_low_h"]}:00',
+               f'{key(QUIET)} Grey line: the real average number of vehicles in a camera frame, hour by hour. '
+               f'{key(ACCENT)} Orange band: the shape PM2.5 would take if it followed traffic. The band is a '
+               'prediction, not a measurement.')
+    fig = go.Figure()
+    fig.add_trace(go.Scatter(x=hours_x, y=prof.traffic, mode="lines", line=dict(color=ACCENT, width=16),
+                             opacity=0.28, hoverinfo="skip"))
+    fig.add_trace(go.Scatter(x=hours_x, y=prof.traffic, mode="lines+markers", line=dict(color=QUIET, width=3),
+                             marker=dict(size=6), hovertemplate="%{x}:00 · %{y:.1f} vehicles per frame<extra></extra>"))
+    callout(fig, N["t_peak_h"], N["t_peak"], f"<b>Rush hour {N['t_peak_h']}:00</b><br>{mm(N['t_peak'])} vehicles "
+            "per frame<br>→ predicted worst air", ax=-150, ay=-30)
+    callout(fig, N["t_low_h"], N["t_low"], f"<b>{N['t_low_h']}:00</b><br>{mm(N['t_low'])} per frame<br>"
+            "→ predicted cleanest air", ax=-120, ay=36)
+    fig.update_xaxes(title="Hour of day", dtick=2, ticksuffix=":00")
+    fig.update_yaxes(title="Vehicles per frame", rangemode="tozero", range=[0, N["t_peak"] * 1.35])
+    show(fig, 380)
+    note(f'Traffic is the average over all {N["cameras"]} cameras and all {N["days"]} days.')
 
 elif step == 2:
-    html('<h2 class="headline">What happened: the air did not follow the traffic.</h2>')
-    html(f'<p class="body">Over the day, traffic swung from {N["t_low"]:.1f} vehicles per frame ({N["t_low_h"]}:00) '
-         f'to {N["t_peak"]:.1f} ({N["t_peak_h"]}:00), more than double. PM2.5 at the government monitors barely moved: '
-         f'every hour averaged between {N["pm_low"]:.1f} and {N["pm_high"]:.1f} µg/m³, within '
-         f'{N["pm_band"]:.0f}% of its daily average.</p>')
-    show(rhythm_chart(N["profile"], real_pm25=True))
-    summary(f'Both lines are shown as a percentage of their own daily average so they fit on one axis; hover for '
-            f'the real values. Traffic is the average over all {N["cameras"]} cameras. PM2.5 here is the average of the {N["gov_sensors"]} government monitors, each '
-            'reading counted once.')
+    html('<h2 class="step">What happened: the air did not follow the traffic.</h2>')
+    html(f'<p class="lead story">Traffic more than doubled over the day. PM2.5 at the government monitors stayed '
+         f'within {N["pm_band"]:.0f}% of its daily average the whole time.</p>')
+    chart_head('Traffic rose and fell. PM2.5 stayed flat.',
+               f'{key(QUIET)} Top: vehicles per camera frame. {key(ACCENT)} Bottom: PM2.5 at the '
+               f'{N["gov_sensors"]} government monitors, each reading counted once. Both scales start at zero, so '
+               'the size of each swing is real.')
+    fig = make_subplots(rows=2, cols=1, shared_xaxes=True, vertical_spacing=0.12,
+                        subplot_titles=("Traffic (vehicles per frame)", "PM2.5 (µg/m³)"))
+    fig.add_trace(go.Scatter(x=hours_x, y=prof.traffic, mode="lines+markers", line=dict(color=QUIET, width=3),
+                             fill="tozeroy", fillcolor="rgba(139,138,133,0.15)", marker=dict(size=6),
+                             hovertemplate="%{x}:00 · %{y:.1f} vehicles per frame<extra></extra>"), row=1, col=1)
+    fig.add_trace(go.Scatter(x=hours_x, y=prof.pm25, mode="lines+markers", line=dict(color=ACCENT, width=3),
+                             fill="tozeroy", fillcolor=ACCENT_TINT, marker=dict(size=6),
+                             hovertemplate="%{x}:00 · %{y:.1f} µg/m³<extra></extra>"), row=2, col=1)
+    callout(fig, N["t_peak_h"], N["t_peak"], f"<b>{mm(N['t_peak'])}</b> at {N['t_peak_h']}:00", ax=-80, ay=-22,
+            row=1, col=1)
+    callout(fig, N["t_low_h"], N["t_low"], f"<b>{mm(N['t_low'])}</b> at {N['t_low_h']}:00", ax=-70, ay=28,
+            row=1, col=1)
+    fig.add_annotation(x=hours_x[len(hours_x) // 2], y=N["pm_high"], yshift=26, showarrow=False, row=2, col=1,
+                       text=f"<b>Every hour between {mm(N['pm_low'])} and {mm(N['pm_high'])} µg/m³</b>",
+                       font=dict(size=14, color=ACCENT))
+    fig.update_yaxes(rangemode="tozero", row=1, col=1, range=[0, N["t_peak"] * 1.3])
+    fig.update_yaxes(rangemode="tozero", row=2, col=1, range=[0, N["pm_high"] * 1.45])
+    fig.update_xaxes(dtick=2, ticksuffix=":00")
+    fig.update_xaxes(title="Hour of day", row=2, col=1)
+    fig.update_annotations(selector=dict(text="Traffic (vehicles per frame)"), x=0, xanchor="left", font_size=14)
+    fig.update_annotations(selector=dict(text="PM2.5 (µg/m³)"), x=0, xanchor="left", font_size=14)
+    show(fig, 520)
+    note(f'If PM2.5 followed traffic, the bottom line would copy the top one: high at {N["t_peak_h"]}:00 and low at '
+         f'{N["t_low_h"]}:00. Hover any point for its value.')
 
 elif step == 3:
-    html('<h2 class="headline">The number: almost exactly zero.</h2>')
-    rho_txt = f"{N['rho_gov']:+.2f}".replace("-", "−")  # typographic minus
-    html(f'<div class="big-num" role="text">ρ = {rho_txt}</div>'
-         f'<p class="big-label">Rank correlation between traffic and PM2.5 across {N["gov_sensor_hours"]:,} hourly '
-         f'readings from the {N["gov_sensors"]} government monitors. 0 means no link; +1 would mean busier hours '
-         'always had dirtier air.</p>')
+    html('<h2 class="step">The number: almost exactly zero.</h2>')
+    pos = 50 + 50 * N["rho_gov"]  # where ρ sits on a −1 … +1 track, in %
+    html(f'<div class="big-num" role="text">ρ = {minus(N["rho_gov"])}</div>'
+         f'<div class="scale story" aria-hidden="true"><div class="track"><span class="dot" style="left:{pos:.1f}%">'
+         f'</span></div><div class="ticks"><span>−1 · opposite</span><span><b>0 · no link</b></span>'
+         f'<span>+1 · busier = dirtier</span></div></div>')
+    html(f'<p class="lead story">This is the rank correlation between traffic and PM2.5 across {N["gov_sensor_hours"]:,}'
+         f' hourly readings from the {N["gov_sensors"]} government monitors. A value of +1 would mean the busiest hour '
+         'always had the dirtiest air. We got almost exactly 0.</p>')
     dec = N["deciles"]
-    fig = go.Figure(go.Bar(x=dec.index, y=dec.pm25, marker_color=[ACCENT if i in (1, 10) else DIM for i in dec.index],
-                           customdata=np.c_[dec.vehicles, dec.n], text=dec.pm25.round(1), textposition="outside",
-                           hovertemplate="Traffic tenth %{x} · %{customdata[0]:.1f} vehicles per frame<br>"
+    chart_head('The busiest hours were no dirtier than the quietest',
+               f'We sorted all {N["gov_sensor_hours"]:,} monitor-hours by how busy the nearby roads were and split them '
+               'into ten equal groups. Each bar is the average PM2.5 of one group, and the orange bars show the '
+               'vehicles per frame in the quietest and busiest groups. If traffic mattered, the bars would climb '
+               'from left to right.')
+    ends = (dec.index[0], dec.index[-1])
+    fig = go.Figure(go.Bar(x=list(dec.index), y=dec.pm25,
+                           marker_color=[ACCENT if i in ends else QUIET for i in dec.index],
+                           customdata=np.c_[dec.vehicles, dec.n], textposition="outside", textfont_size=14,
+                           text=[f"<b>{mm(v)}</b><br>{mm(c)} veh." if i in ends else mm(v)
+                                 for i, v, c in zip(dec.index, dec.pm25, dec.vehicles)],
+                           hovertemplate="Group %{x} · %{customdata[0]:.1f} vehicles per frame<br>"
                                          "PM2.5 %{y:.1f} µg/m³ · %{customdata[1]} readings<extra></extra>"))
-    fig.update_layout(showlegend=False)
-    fig.update_xaxes(title="Hours by traffic: quietest tenth (1) to busiest (10)", dtick=1)
-    fig.update_yaxes(title="Average PM2.5 (µg/m³)", range=[0, dec.pm25.max() * 1.25])
-    show(fig, 320)
-    summary(f'The quietest tenth of hours averaged {dec.pm25.iat[0]:.1f} µg/m³ and the busiest tenth '
-            f'{dec.pm25.iat[-1]:.1f} µg/m³. Going from {dec.vehicles.iat[0]:.1f} to {dec.vehicles.iat[-1]:.1f} '
-            'vehicles per frame did not raise PM2.5.')
+    fig.update_xaxes(title="Hours grouped by traffic", tickvals=list(dec.index),
+                     ticktext=["1<br>quietest" if i == ends[0] else "10<br>busiest" if i == ends[1] else str(i)
+                               for i in dec.index])
+    fig.update_yaxes(title="Average PM2.5 (µg/m³)", range=[0, dec.pm25.max() * 1.5])
+    show(fig, 400)
+    note(f'Going from {mm(dec.vehicles.iat[0])} to {mm(dec.vehicles.iat[-1])} vehicles per frame, average PM2.5 went '
+         f'from {mm(dec.pm25.iat[0])} to {mm(dec.pm25.iat[-1])} µg/m³: no rise.')
     with st.expander("Does it hold up if we slice the data differently?"):
-        st.markdown(f"Every slice lands between **{N['rho_min']:+.2f}** and **{N['rho_max']:+.2f}**. None is "
-                    "positive, so in no slice did busier hours have dirtier air. The small negative values come "
-                    "from timing, not from cars cleaning the air: quiet periods such as evenings and the weekend "
-                    "happened to have slightly higher PM2.5. Comparing each camera with itself at the same hour "
-                    f"on the same day brings ρ to "
-                    f"**{N['rho_like_with_like']:+.2f}**.")
-        st.dataframe(N["robust"], hide_index=True, width="stretch", column_config={
-            "Rows": st.column_config.NumberColumn(format="localized"),
-            "Spearman ρ": st.column_config.NumberColumn(format="%+.2f")})
-        st.markdown(f"Component 2's regression (camera, hour and date fixed effects plus weather, errors clustered by "
-                    f"sensor) says doubling traffic goes with **{N['double_effect']:+.2f} µg/m³** "
-                    f"(95% CI {N['double_lo']:+.2f} to {N['double_hi']:+.2f}, p = {N['double_p']:.2f}), against an "
-                    f"average of {N['gov_mean']:.1f} µg/m³ at the government monitors. The interval includes zero.")
+        rb = N["robust"].iloc[::-1]
+        chart_head(f'Every slice lands between {minus(N["rho_min"])} and {minus(N["rho_max"])}',
+                   'Each dot is the same correlation measured on a different cut of the data. None is positive, so '
+                   'in no cut did busier hours have dirtier air. The small negative values come from timing, not '
+                   'from cars cleaning the air: quiet periods such as evenings and the weekend happened to have '
+                   'slightly higher PM2.5.')
+        fig = go.Figure(go.Scatter(x=rb["Spearman ρ"], y=rb["Slice of the data"], mode="markers+text",
+                                   marker=dict(size=13, color=ACCENT), text=[minus(v) for v in rb["Spearman ρ"]],
+                                   textposition="middle left", textfont_size=13, customdata=rb["Rows"],
+                                   hovertemplate="%{y}<br>ρ = %{x:+.2f} · %{customdata:,} rows<extra></extra>"))
+        fig.add_vline(x=0, line_color=QUIET, line_width=1.5)
+        fig.update_xaxes(range=[-1, 1], dtick=0.5, title="Spearman ρ  (−1 opposite · 0 no link · +1 busier = dirtier)")
+        fig.update_layout(margin=dict(l=8, r=8, t=8, b=8))
+        show(fig, 360)
+        note(f'Comparing each camera with itself at the same hour on the same day gives '
+             f'{minus(N["rho_like_with_like"])}. Component 2\'s regression (camera, hour and date fixed effects plus '
+             f'weather, errors clustered by sensor) says doubling traffic goes with {minus(N["double_effect"])} µg/m³ '
+             f'(95% CI {minus(N["double_lo"])} to {minus(N["double_hi"])}, p = {N["double_p"]:.2f}) against an average '
+             f'of {mm(N["gov_mean"])} µg/m³. The interval includes zero.')
 
 elif step == 4:
-    html('<h2 class="headline">What does move PM2.5: the wind, and which day it is.</h2>')
-    r2 = N["r2"]
-    wb = N["wind_bins"]
-    html(f'<div class="card"><h3>Calm air holds the particles</h3><p>Hours with wind under 4 km/h averaged '
-         f'{wb.pm25.iat[0]:.1f} µg/m³ at the government monitors; at 8–16 km/h it was '
-         f'{wb.pm25.iloc[2:4].min():.1f}–{wb.pm25.iloc[2:4].max():.1f}. Wind tracks PM2.5 (ρ = '
-         f'{N["rho_wind_gov"]:+.2f}) far more closely than traffic (ρ = {N["rho_gov"]:+.2f}).</p></div>')
-    html(f'<div class="card"><h3>The day matters more than the hour</h3><p>Knowing only the date explains '
-         f'{100 * r2["date"]:.0f}% of the variation in government PM2.5 readings. Knowing only how busy the roads '
-         f'were explains {100 * r2["traffic_decile"]:.0f}%, and the hour of day {100 * r2["hour"]:.1f}%.</p></div>')
-    dly = N["daily"]
-    c1, c2 = st.columns(2)
-    with c1:
-        fig = go.Figure(go.Bar(x=wb.index.astype(str), y=wb.pm25, marker_color=ACCENT, customdata=wb.n,
-                               text=wb.pm25.round(1), textposition="outside",
-                               hovertemplate="%{x} km/h · %{y:.1f} µg/m³ · %{customdata} readings<extra></extra>"))
-        html("**PM2.5 by wind speed**")
-        fig.update_layout(showlegend=False)
-        fig.update_xaxes(title="Wind speed (km/h)")
-        fig.update_yaxes(title="Average PM2.5 (µg/m³)", range=[0, wb.pm25.max() * 1.25])
-        show(fig, 320)
-        summary(f'PM2.5 falls as the wind picks up. The 16+ km/h bar rests on only {wb.n.iat[-1]} readings.')
-    with c2:
-        html("**Day by day**")
-        lab = [f"{d:%a} {d.day}" for d in dly.index]
-        fig = go.Figure(go.Bar(x=lab, y=dly.pm25, name="PM2.5 (µg/m³)", marker_color=ACCENT,
-                               hovertemplate="%{x} · %{y:.1f} µg/m³<extra></extra>"))
-        fig.add_trace(go.Scatter(x=lab, y=dly.wind, name="Wind (km/h)", mode="lines+markers", yaxis="y2",
-                                 line=dict(color=MUTED, width=2), hovertemplate="%{x} · %{y:.1f} km/h<extra></extra>"))
-        fig.update_layout(yaxis=dict(title="PM2.5 (µg/m³)", rangemode="tozero"),
-                          yaxis2=dict(title="Wind (km/h)", overlaying="y", side="right", rangemode="tozero",
-                                      showgrid=False, dtick=3))
-        show(fig, 320)
-        hi, calm = dly.pm25.idxmax(), dly.wind.idxmin()
-        summary(f'The dirtiest day, {hi:%a} {hi.day} {hi:%b} ({dly.pm25[hi]:.1f} µg/m³), '
-                + (f'was also the calmest, with {dly.wind[calm]:.1f} km/h of wind on average. ' if hi == calm else
-                   f'was not the calmest ({calm:%a} {calm.day}, {dly.wind[calm]:.1f} km/h). ')
-                + f'Traffic that day was {dly.traffic[hi]:.1f} '
-                f'vehicles per frame, against {dly.traffic.min():.1f}–{dly.traffic.max():.1f} over the week.')
-    with st.expander("How to read these percentages, and the other weather variables"):
+    r2, wb, dly = N["r2"], N["wind_bins"], N["daily"]
+    html('<h2 class="step">What does move PM2.5: the wind, and which day it is.</h2>')
+    html(f'<p class="lead story">Knowing only the date explains {100 * r2["date"]:.0f}% of the variation in government '
+         f'PM2.5 readings. Knowing only how busy the roads were explains {100 * r2["traffic_decile"]:.0f}%, and the hour '
+         f'of day {100 * r2["hour"]:.1f}%.</p>')
+
+    chart_head('Calm hours had the dirtiest air',
+               'Average PM2.5 at the government monitors, grouped by wind speed at the camera sites. Still air lets '
+               'particles build up; wind carries them away.')
+    thin = wb.n < 100
+    fig = go.Figure(go.Bar(x=[f"{b} km/h" for b in wb.index.astype(str)], y=wb.pm25,
+                           marker_color=[QUIET if t else ACCENT for t in thin], marker_opacity=[0.55 if t else 1 for t in thin],
+                           text=[f"<b>{mm(v)}</b><br>calmest" if i == 0 else f"{mm(v)}<br>only {n} readings" if t
+                                 else mm(v) for i, (v, n, t) in enumerate(zip(wb.pm25, wb.n, thin))],
+                           textposition="outside", textfont_size=14, customdata=wb.n,
+                           hovertemplate="%{x} · %{y:.1f} µg/m³ · %{customdata} readings<extra></extra>"))
+    fig.update_xaxes(title="Wind speed")
+    fig.update_yaxes(title="Average PM2.5 (µg/m³)", range=[0, wb.pm25.max() * 1.45])
+    show(fig, 360)
+    note(f'Wind tracks PM2.5 (ρ = {minus(N["rho_wind_gov"])}) far more closely than traffic does '
+         f'(ρ = {minus(N["rho_gov"])}).')
+
+    hi, calm = dly.pm25.idxmax(), dly.wind.idxmin()
+    chart_head(f'The {"calmest day was also the dirtiest" if hi == calm else "dirtiest day stands out"}: '
+               f'{hi:%A} {hi.day} {hi:%B}',
+               'Each bar is one day’s average PM2.5 at the government monitors. Under each day is its average wind '
+               'speed and its traffic, so you can see which one moves with the bars.')
+    lab = [f"<b>{d:%a} {d.day}</b><br>wind {mm(dly.wind[d])}<br>traffic {mm(dly.traffic[d])}" for d in dly.index]
+    fig = go.Figure(go.Bar(x=lab, y=dly.pm25, marker_color=[ACCENT if d == hi else QUIET for d in dly.index],
+                           text=[(f"<b>{mm(dly.pm25[d])}</b><br>dirtiest" + (",<br>calmest" if hi == calm else ""))
+                                 if d == hi else mm(dly.pm25[d]) for d in dly.index],
+                           textposition="outside", textfont_size=14,
+                           hovertemplate="%{y:.1f} µg/m³<extra></extra>"))
+    fig.update_yaxes(title="Average PM2.5 (µg/m³)", range=[0, dly.pm25.max() * 1.4])
+    fig.update_layout(margin=dict(l=8, r=8, t=16, b=8))
+    show(fig, 400)
+    note(f'Wind in km/h, traffic in vehicles per frame. Traffic on {hi:%a} {hi.day} ({mm(dly.traffic[hi])}) was '
+         f'ordinary for the week ({mm(dly.traffic.min())}–{mm(dly.traffic.max())}).')
+
+    with st.expander("How to read the percentages, and the other weather variables"):
         st.markdown(f"Each percentage is how much of the hour-to-hour spread in PM2.5 the average for that group "
                     f"accounts for on its own. They overlap and do not add up: windy and calm days are part of "
                     f"the date effect. For comparison, which monitor took the reading explains "
                     f"{100 * r2['sensor_id']:.0f}% and wind (in tenths) {100 * r2['wind_decile']:.0f}%. "
-                    f"With only {N['days']} days, the date effect is {N['days']} averages, so treat it as a strong hint, not a law.")
+                    f"With only {N['days']} days, the date effect is {N['days']} averages, so treat it as a strong "
+                    "hint, not a law.")
         w = N["weather_rho"]
-        st.markdown(f"Across all camera-hours, wind has the strongest link (ρ = {w['wind_speed_10m']:+.2f}), then "
-                    f"cloud cover ({w['cloud_cover']:+.2f}) and humidity ({w['relative_humidity_2m']:+.2f}). "
+        st.markdown(f"Across all camera-hours, wind has the strongest link (ρ = {minus(w['wind_speed_10m'])}), then "
+                    f"cloud cover ({minus(w['cloud_cover'])}) and humidity ({minus(w['relative_humidity_2m'])}). "
                     "We do not claim temperature: it looks negative on its own but flips to positive once the "
                     "regression controls for the rest, so this week cannot say which way it works.")
 
 else:
-    html('<h2 class="headline">What it means, and how far it stretches.</h2>')
-    html('<p class="body">Cars still emit particles. What this week shows is narrower: at these cameras and these '
+    html('<h2 class="step">What it means, and how far it stretches.</h2>')
+    html('<p class="lead story">Cars still emit particles. What this week shows is narrower: at these cameras and these '
          'sensors, how many vehicles were on the road in a given hour did not explain how much PM2.5 the nearby '
-         'monitor read. PM2.5 behaved like a citywide air mass that wind and the day\'s weather move around, '
+         'monitor read. PM2.5 behaved like a citywide air mass that wind and the day’s weather move around, '
          'not like a local plume from the road below the camera.</p>')
-    html(f'<div class="card"><h3>One week, one season</h3><p>{d0}–{d1}, daytime only, in the rainy season. '
+    html(f'<div class="panel story"><h3>One week, one season</h3><p>{d0}–{d1}, daytime only, in the rainy season. '
          'The dry season, when Bangkok’s PM2.5 is usually at its highest, may look different.</p></div>')
-    html(f'<div class="card"><h3>Sensors are not at the kerb</h3><p>Cameras were matched to sensors up to '
+    html(f'<div class="panel story"><h3>Sensors are not at the kerb</h3><p>Cameras were matched to sensors up to '
          f'{N["max_km"]:.1f} km away, and several cameras share one sensor. '
          f'{100 * N["lowcost_share"]:.0f}% of camera-hours come from low-cost sensors, which read about half as '
          'high; the headline number uses the government monitors only.</p></div>')
-    html('<div class="card"><h3>Counts are not emissions</h3><p>YOLOv8 counts vehicles in one frame every 10 '
+    html('<div class="panel story"><h3>Counts are not emissions</h3><p>YOLOv8 counts vehicles in one frame every 10 '
          'minutes, 06:00–21:00. It does not see engine type, speed, idling, or anything on the road overnight.</p></div>')
-    html('<p class="body">Associations only: none of this is a causal estimate.</p>')
+    html('<p class="body story">These are associations only, not causal estimates.</p>')
     st.page_link("explore.py", label="Explore the data yourself: filters, map and every camera →")
 
 st.write("")
-prev, _, nxt = st.columns([1, 2, 1])
+prev, _, nxt = st.columns([1, 1.2, 1.4])
 if step > 0:
     prev.button("← Previous", on_click=go_to, args=(step - 1,), width="stretch")
 if step < len(STEPS) - 1:
