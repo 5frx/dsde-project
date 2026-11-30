@@ -1,11 +1,11 @@
 """Look up who runs each PM2.5 sensor used in Component 2 (OpenAQ v3 /locations).
 
-Writes VIZ/data/pm25_sensors.csv, which the dashboard uses to split PM2.5 into
+Writes data/processed/pm25_sensors.csv, which the dashboard uses to split PM2.5 into
 government reference monitors (Air4Thai) and low-cost sensors (AirGradient, Clarity...).
 
 Usage (from the repo root):
     set OPENAQ_API_KEY in your environment or in .env, then
-    python VIZ/fetch_sensor_metadata.py
+    python DE/fetch_sensor_metadata.py
 """
 import os
 import time
@@ -15,8 +15,8 @@ import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
-SRC = ROOT / "Component2_DataSci" / "output" / "dashboard" / "camera_hours.csv"
-OUT = Path(__file__).resolve().parent / "data" / "pm25_sensors.csv"
+SRC = ROOT / "DS" / "output" / "dashboard" / "camera_hours.csv"
+OUT = ROOT / "data" / "processed" / "pm25_sensors.csv"
 
 
 def main() -> None:

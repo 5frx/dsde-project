@@ -8,7 +8,7 @@ from tqdm import tqdm
 
 # Dict matching camera id with latitude/longitude
 cm = pd.read_csv("data/raw/cctv_info.csv")
-cm = cm[['camera_id', 'latitude', 'longitude']]
+cm = cm[['camera_id', 'latitude', 'longitude', 'location_en']]
 LocDict = cm.set_index('camera_id').to_dict(orient='index')
 
 IMAGE_ROOT = Path("data/image/cctv_images")
@@ -35,6 +35,7 @@ def create_base():
                 "camera_id": cam_id,
                 "latitude": cam_info["latitude"],
                 "longitude": cam_info["longitude"],
+                "location_en": cam_info.get("location_en"),
                 "raw_timestamp": raw_dt.strftime("%Y-%m-%d %H:%M:%S"),
                 "hourly_timestamp": hourly_dt.strftime("%Y-%m-%d %H:%M:%S"),
             })
