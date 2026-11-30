@@ -98,6 +98,7 @@ def aggregate_to_camera_hours(df: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFr
         "location_id",
         "station_distance_m",
         "is_fallback",
+        "location_en",
         *WEATHER_COLUMNS,
     ]
     available_metadata = [c for c in metadata_cols if c in df.columns]
@@ -147,16 +148,20 @@ def write_dashboard_datasets(ch: pd.DataFrame, df: pd.DataFrame, dash_dir: Path)
     coord_cols = [c for c in ["latitude", "longitude"] if c in df.columns]
     coords = df.groupby("camera_id", as_index=False).agg({c: "first" for c in coord_cols})
 
-    # Camera names come from DE's output (location_en propagated through DE pipeline)
-    name_cols = [c for c in ["location_en"] if c in df.columns]
-    names = df.groupby("camera_id", as_index=False).agg({c: "first" for c in name_cols})
-    if "location_en" in names.columns:
-        names["name"] = names["location_en"].apply(
-            lambda x: str(x) if isinstance(x, str) and "BMAcctv" not in str(x) else f"Camera {names.camera_id}"
-        )
-        names = names[["camera_id", "name"]]
+    # Camera names from raw cctv_info.csv (authoritative source)
+    cctv_info_path = ROOT / "data" / "raw" / "cctv_info.csv"
+    if cctv_info_path.exists():
+        info = pd.read_csv(cctv_info_path)
+        name_map = {}
+        for row in info.itertuples():
+            label = (
+                row.location_en
+                if isinstance(row.location_en, str) and "BMAcctv" not in row.location_en
+                else row.location
+            )
+            name_map[row.camera_id] = str(label)
     else:
-        names["name"] = names.camera_id.map(lambda c: f"Camera {c}")
+        name_map = {}
 
     cameras = ch.groupby("camera_id", as_index=False).agg(
         image_hours=("hourly_timestamp", "size"),
@@ -172,7 +177,7 @@ def write_dashboard_datasets(ch: pd.DataFrame, df: pd.DataFrame, dash_dir: Path)
     )
     if len(coords.columns) > 1:
         cameras = cameras.merge(coords, on="camera_id", how="left")
-    cameras = cameras.merge(names, on="camera_id", how="left")
+    cameras["name"] = cameras.camera_id.map(lambda c: name_map.get(c, f"Camera {c}"))
 
     cameras.to_csv(dash_dir / "cameras.csv", index=False)
 
@@ -192,8 +197,7 @@ def write_dashboard_datasets(ch: pd.DataFrame, df: pd.DataFrame, dash_dir: Path)
 
 def compute_spearman_correlations(valid: pd.DataFrame, out_dir: Path, dash_dir: Path) -> pd.DataFrame:
     """Compute Spearman correlations between PM2.5 and candidate variables."""
-    valid = valid.copy()
-    valid["log_total"] = np.log1p(valid["total_vehicles"])
+    # valid already has log_total from caller
 
     candidate_cols = [
         "total_vehicles",
@@ -396,6 +400,7 @@ def run(src: str, out: str, auto_de: bool = True) -> tuple[dict, pd.DataFrame, l
 
     # 5. Correlations (camera-hours with valid PM2.5)
     valid = ch.dropna(subset=["pm25"]).copy()
+    valid["log_total"] = np.log1p(valid["total_vehicles"])
     corr_df = compute_spearman_correlations(valid, out_path, out_path / "dashboard")
 
     # 6. Station-hour summary

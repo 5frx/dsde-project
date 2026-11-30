@@ -181,6 +181,16 @@ def spearman_corr(a: pd.Series, b: pd.Series) -> float:
     return a[ok].rank().corr(b[ok].rank())
 
 
+def gov_sensor_corr(hours_all: pd.DataFrame, stations_all: pd.DataFrame, sensors: pd.DataFrame) -> float:
+    """Compute government-only Spearman ρ on sensor-hours (one row per sensor-hour),
+    matching Story's methodology. Deduplicates by sensor_id + hour."""
+    # stations_all already has sensor_type from load_data()
+    gov = stations_all[stations_all.sensor_type == "Air4Thai (government)"].copy()
+    if len(gov) < 30:
+        return np.nan
+    return spearman_corr(gov.total_vehicles, gov.pm25)
+
+
 # ---------------------------------------------------------------------------
 # Load data (cached)
 # ---------------------------------------------------------------------------
@@ -214,12 +224,13 @@ source_options = ["Air4Thai (government)", "Low-cost sensor"]
 sources = st.sidebar.multiselect(
     "PM2.5 source",
     source_options,
-    default=source_options,
+    default=["Air4Thai (government)"],
     help=(
         f"Component 2 matched each camera to the nearest OpenAQ PM2.5 sensor. "
         f"{gov_count} of the {len(sensors)} are Air4Thai reference monitors; "
         f"{lowcost_count} are low-cost sensors (AirGradient, Clarity). Low-cost "
-        f"sensors read {lc_ratio:.0%} as high as Air4Thai on average."
+        f"sensors read {lc_ratio:.0%} as high as Air4Thai on average. "
+        "Default matches the Story's government-only finding."
     ),
 )
 
@@ -294,11 +305,21 @@ k4.metric(
     "Mean PM2.5",
     f"{hours.pm25_f.mean():.1f} µg/m³" if hours.pm25_f.notna().any() else "–",
 )
-rho_all = spearman_corr(hours.total_vehicles, hours.pm25_f)
+# Government-only ρ (matches Story): use sensor-hours, not camera-hours
+if set(sources) == {"Air4Thai (government)"}:
+    rho_display = gov_sensor_corr(hours_all, stations_all, sensors)
+    rho_label = "Traffic vs PM2.5 (ρ, gov sensors)"
+    rho_help = ("Spearman ρ on government sensor-hours (one row per sensor-hour, "
+                "deduplicated). Matches Story's headline finding.")
+else:
+    rho_display = spearman_corr(hours.total_vehicles, hours.pm25_f)
+    rho_label = "Traffic vs PM2.5 (ρ)"
+    rho_help = "Spearman rank correlation across the filtered camera-hours. Descriptive only."
+
 k5.metric(
-    "Traffic vs PM2.5 (ρ)",
-    "–" if np.isnan(rho_all) else f"{rho_all:+.2f}",
-    help="Spearman rank correlation across the filtered camera-hours. Descriptive only.",
+    rho_label,
+    "–" if np.isnan(rho_display) else f"{rho_display:+.2f}",
+    help=rho_help,
 )
 
 # Tab navigation
