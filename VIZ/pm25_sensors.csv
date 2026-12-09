@@ -1,0 +1,35 @@
+sensor_id,location_id,station_name,provider,owner,is_reference_monitor,sensor_type,station_lat,station_lon
+1304114,225667,Mahaisawan Intersection,Air4Thai,,True,Air4Thai (government),13.70515,100.48465
+1304120,2375,Bodindecha Sing Singhaseni School,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.769634,100.614567
+1304152,225650,The Government Public Relations Department,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.783185,100.540489
+1304203,225622,"Huai Khwang District Office, Bangkok",Air4Thai,,True,Air4Thai (government),13.77682,100.579543
+1304204,225673,National Housing Authority Dindaeng,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.76251667,100.5502
+1304216,225638,Samyan Mitrtown,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.733136,100.52829
+1304222,5545,Chulalongkorn Hospital,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.729852,100.536501
+1304306,225599,Bangrak Lovely Plaza,Air4Thai,,True,Air4Thai (government),13.726136,100.528055
+1304328,225612,Bansomdejchaopraya Rajabhat University,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.732846,100.487662
+1304340,225647,"Phra Nakhon District Office, Bangkok",Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.76415,100.499077
+1304353,225640,Library under King Taksin Bridge,Air4Thai,,True,Air4Thai (government),13.719705,100.508782
+1304399,225684,Army Apartment Sam Sen,Air4Thai,,True,Air4Thai (government),13.783554,100.5344645
+1304403,225575,Bangkok Noi Train Police Station,Air4Thai,,True,Air4Thai (government),13.759619,100.481137
+1304435,225624,Odeon Circus,Air4Thai,,True,Air4Thai (government),13.737136,100.512734
+2076220,368407,Wacchirabenchatat Park,Air4Thai,,True,Air4Thai (government),13.8118516,100.5535825
+2076224,368406,80th Anniversary Commemoration Park,Air4Thai,,True,Air4Thai (government),13.7716446,100.4681128
+2076226,368403,Chatuchak Park,Air4Thai,,True,Air4Thai (government),13.802546,100.5509191
+5077771,2352,Thonburi Power Sub-Station,Air4Thai,Unknown Governmental Organization,True,Air4Thai (government),13.727622,100.486568
+6530253,1236034,"Watkhemapirataram school 1, Mueang, Nonthaburi",AirGradient,Unknown Person,False,Low-cost sensor,13.823306342907305,100.50341971861288
+7466395,1894642,Savvi Condominium Phahol-Ari,Clarity,Clarity,False,Low-cost sensor,13.77865,100.54655
+8694734,2692437,Nana Nue Pier,AirGradient,Unknown Person,False,Low-cost sensor,13.74828616518107,100.55400303589226
+8694741,2692436,Soi Naradhiwas Rajanagarindra 17/1,AirGradient,Unknown Person,False,Low-cost sensor,13.714227217771464,100.53463637224245
+8694745,2692433,Soi Rimthang Rotfai 3,AirGradient,Unknown Person,False,Low-cost sensor,13.723917563386962,100.4896320971784
+8695095,2692644,Kiak Kai Intersection,AirGradient,Unknown Person,False,Low-cost sensor,13.79695026631216,100.5222724774432
+10865435,3097120,Circle Living Prototype,AirGradient,Circle Living Prototype,False,Low-cost sensor,13.750578,100.556228
+11970856,3361246,Suan Phlu,AirGradient,BangkokDi,False,Low-cost sensor,13.721706,100.5393558
+12178031,3401031,Royce Private,,Unknown Person,False,Low-cost sensor,13.7408785546112,100.566174929691
+13459180,4894523,Nantawan Pinklao-Ratchaphruek,Low-cost (unverified),,False,Low-cost sensor,13.770583060432282,100.43630207777919
+14637531,6130741,Sukhumvit101/1,Low-cost (unverified),,False,Low-cost sensor,13.682404,100.613816
+15116788,6195103,"Mityothin, Chatuchak, Bangkok",AirGradient,Unknown Person,False,Low-cost sensor,13.8237744,100.5667347
+15299805,6220117,Soi Pattanasin,AirGradient,Phattanasin,False,Low-cost sensor,13.78119,100.53811
+15315235,6222557,Granada Pinklao Village,Low-cost (unverified),,False,Low-cost sensor,13.793313574500337,100.36264082195247
+15414758,6235850,THE LINE Phahonyothin Park,AirGradient,THE LINE Phahonyothin Park,False,Low-cost sensor,13.817607270599972,100.566363356019
+15808233,6288760,Palm,AirGradient,Palm Estate,False,Low-cost sensor,13.710894,100.541399

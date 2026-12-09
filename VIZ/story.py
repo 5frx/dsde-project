@@ -2,7 +2,7 @@
 
 Opened from VIZ/main.py (the default page). Every number on screen is computed below from
 DS/output (dashboard CSVs, audit.json, adjusted_model.csv, sensitivity_spearman.csv)
-and VIZ/data/pm25_sensors.csv. Nothing is typed in by hand.
+and VIZ/pm25_sensors.csv. Nothing is typed in by hand.
 """
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ from plotly.subplots import make_subplots
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "DS" / "output"
 DASH_DIR = OUT_DIR / "dashboard"
-SENSORS_PATH = ROOT / "VIZ" / "data" / "pm25_sensors.csv"  # copy of data/processed/pm25_sensors.csv, which is gitignored
+SENSORS_PATH = ROOT / "VIZ" / "pm25_sensors.csv"  # copy of data/processed/pm25_sensors.csv, which is gitignored
 GOV_SENSOR = "Air4Thai (government)"
 
 # Colours that work on both light and dark Streamlit themes.

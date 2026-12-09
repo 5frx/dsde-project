@@ -3,7 +3,7 @@
 Opened from VIZ/main.py as the "Explore the data" page.
 
 Reads the visualization-ready CSVs that DS writes to
-DS/output/dashboard/, plus VIZ/data/pm25_sensors.csv (who runs each
+DS/output/dashboard/, plus VIZ/pm25_sensors.csv (who runs each
 PM2.5 sensor, from DE/fetch_sensor_metadata.py). Camera names come from
 DS/output/dashboard/cameras.csv.
 """
@@ -22,7 +22,7 @@ import streamlit as st
 # ---------------------------------------------------------------------------
 ROOT = Path(__file__).resolve().parent.parent
 DASH_DIR = ROOT / "DS" / "output" / "dashboard"
-SENSORS_PATH = ROOT / "VIZ" / "data" / "pm25_sensors.csv"  # copy of data/processed/pm25_sensors.csv, which is gitignored
+SENSORS_PATH = ROOT / "VIZ" / "pm25_sensors.csv"  # copy of data/processed/pm25_sensors.csv, which is gitignored
 
 # Column label mappings
 VEHICLE_LABELS = {
