@@ -2,7 +2,7 @@
 
 Opened from VIZ/main.py (the default page). Every number on screen is computed below from
 DS/output (dashboard CSVs, audit.json, adjusted_model.csv, sensitivity_spearman.csv)
-and data/processed/pm25_sensors.csv. Nothing is typed in by hand.
+and VIZ/pm25_sensors.csv. Nothing is typed in by hand.
 """
 import json
 from pathlib import Path
@@ -20,7 +20,7 @@ from plotly.subplots import make_subplots
 ROOT = Path(__file__).resolve().parent.parent
 OUT_DIR = ROOT / "DS" / "output"
 DASH_DIR = OUT_DIR / "dashboard"
-SENSORS_PATH = ROOT / "data" / "processed" / "pm25_sensors.csv"
+SENSORS_PATH = ROOT / "VIZ" / "pm25_sensors.csv"  # copy of data/processed/pm25_sensors.csv, which is gitignored
 GOV_SENSOR = "Air4Thai (government)"
 
 # Colours that work on both light and dark Streamlit themes.
@@ -203,7 +203,7 @@ def load_story_data() -> dict:
     b = model.loc["log_total"]
     n["robust"] = pd.DataFrame([
         ("Government monitors, each reading counted once", len(gov), n["rho_gov"]),
-        ("All 31 sensors, each reading counted once", len(st_all), spearman_corr(st_all.total_vehicles, st_all.pm25)),
+        (f"All {n['sensors']} sensors, each reading counted once", len(st_all), spearman_corr(st_all.total_vehicles, st_all.pm25)),
         ("Every camera-hour", len(cam), spearman_corr(cam.total_vehicles, cam.pm25)),
         ("Nearest reporting sensor only (Component 2)", *sensitivity.loc["Nearest reporting station only", ["n_camera_hours", "rho_traffic_pm25"]]),
         ("Sensor within 1 km (Component 2)", *sensitivity.loc["Station within 1 km", ["n_camera_hours", "rho_traffic_pm25"]]),
