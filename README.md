@@ -2,6 +2,10 @@
 
 End-to-end pipeline: **CCTV frames → vehicle counts (YOLOv8) → enriched dataset → statistical analysis → interactive dashboard**.
 
+## About
+
+This project asks a simple question: **does traffic actually drive Bangkok's PM2.5?** We count vehicles from CCTV footage with YOLOv8, match each camera to nearby PM2.5 sensors, layer in weather and points of interest, then use statistical analysis to find out what really moves the air. The result is an interactive dashboard that walks through the finding, the expectations, and the evidence — plus an Explore page for digging into the data yourself.
+
 ## Live Dashboard
 
 The interactive dashboard is deployed at **[cctv-pm25-dsde-chula.streamlit.app](https://cctv-pm25-dsde-chula.streamlit.app/)**.
