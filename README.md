@@ -2,6 +2,10 @@
 
 End-to-end pipeline: **CCTV frames → vehicle counts (YOLOv8) → enriched dataset → statistical analysis → interactive dashboard**.
 
+## Live Dashboard
+
+The interactive dashboard is deployed at **[cctv-pm25-dsde-chula.streamlit.app](https://cctv-pm25-dsde-chula.streamlit.app/)**.
+
 ## Quick Start
 
 ```bash
@@ -137,3 +141,7 @@ streamlit run VIZ/main.py
 - Low-cost sensors read ~50% of Air4Thai reference monitors
 - Vehicle counts = YOLOv8 detections per frame (10-min snapshots), not flow counts
 - Associational only — no causal identification
+
+## AI Disclosure
+
+See [AI_DISCLOSURE.md](AI_DISCLOSURE.md) for details on how Claude and Nemotron were used in this project.
